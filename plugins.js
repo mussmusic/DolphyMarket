@@ -8,7 +8,7 @@ const PLUGINS = [
     category: "Инструменты",
     icon: "build",
     description: "Набор инструментов для работы с текстом, JSON, Base64, UUID и HEX.",
-    file: "./plugins/toolbox.dolphyplugin",
+    file: "./plugin/toolbox.dolphyplugin",
     featured: true
   }
 ];
