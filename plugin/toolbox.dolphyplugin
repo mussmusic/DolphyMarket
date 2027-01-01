@@ -1,0 +1,178 @@
+__id__ = "dolphy_toolbox"
+__name__ = "Dolphy Toolbox"
+__version__ = "1.0.0"
+__author__ = "OpenAI"
+__icon__ = "rounded:handyman"
+__description__ = "Набор локальных инструментов для текста, JSON, Base64, UUID и цветов."
+__permissions__ = []
+
+import base64
+import json
+import uuid
+
+class DolphyToolbox(BasePlugin):
+    def __init__(self):
+        super().__init__()
+        self.input_text = ""
+        self.output_text = "Результат появится здесь."
+        self.active_tool = "text"
+
+    def on_plugin_load(self):
+        self.add_module(
+            title="Dolphy Toolbox",
+            description="Текстовые и developer-инструменты",
+            icon="handyman",
+            screen="main",
+            section="PLUGINS",
+            order=10
+        )
+
+    def set_input(self, value):
+        self.input_text = str(value)
+
+    def set_tool(self, tool):
+        self.active_tool = tool
+        self.output_text = "Инструмент: " + tool
+        self.refresh()
+
+    def set_output(self, value):
+        self.output_text = str(value)
+        self.refresh()
+
+    def text_upper(self):
+        self.set_output(self.input_text.upper())
+
+    def text_lower(self):
+        self.set_output(self.input_text.lower())
+
+    def text_reverse(self):
+        self.set_output(self.input_text[::-1])
+
+    def text_trim(self):
+        self.set_output(self.input_text.strip())
+
+    def json_format(self):
+        try:
+            parsed = json.loads(self.input_text)
+            self.set_output(json.dumps(parsed, ensure_ascii=False, indent=2))
+        except Exception as exc:
+            self.set_output("Ошибка JSON: " + str(exc))
+
+    def json_minify(self):
+        try:
+            parsed = json.loads(self.input_text)
+            self.set_output(json.dumps(parsed, ensure_ascii=False, separators=(",", ":")))
+        except Exception as exc:
+            self.set_output("Ошибка JSON: " + str(exc))
+
+    def base64_encode(self):
+        try:
+            encoded = base64.b64encode(self.input_text.encode("utf-8")).decode("ascii")
+            self.set_output(encoded)
+        except Exception as exc:
+            self.set_output("Ошибка Base64: " + str(exc))
+
+    def base64_decode(self):
+        try:
+            decoded = base64.b64decode(self.input_text.encode("ascii"), validate=True).decode("utf-8")
+            self.set_output(decoded)
+        except Exception as exc:
+            self.set_output("Не удалось декодировать Base64: " + str(exc))
+
+    def generate_uuid(self):
+        self.set_output(str(uuid.uuid4()))
+
+    def color_info(self):
+        value = self.input_text.strip()
+        if value.startswith("#"):
+            value = value[1:]
+        if len(value) == 3:
+            value = "".join(ch * 2 for ch in value)
+        if len(value) != 6:
+            self.set_output("Введи HEX-цвет в формате #RRGGBB или #RGB.")
+            return
+        try:
+            red = int(value[0:2], 16)
+            green = int(value[2:4], 16)
+            blue = int(value[4:6], 16)
+            self.set_output(
+                "HEX: #" + value.upper() +
+                "\nRGB: " + str(red) + ", " + str(green) + ", " + str(blue) +
+                "\nHSL: " + self.rgb_to_hsl(red, green, blue)
+            )
+        except Exception:
+            self.set_output("Некорректный HEX-цвет.")
+
+    def rgb_to_hsl(self, red, green, blue):
+        r = red / 255.0
+        g = green / 255.0
+        b = blue / 255.0
+        maximum = max(r, g, b)
+        minimum = min(r, g, b)
+        lightness = (maximum + minimum) / 2.0
+        if maximum == minimum:
+            hue = 0.0
+            saturation = 0.0
+        else:
+            delta = maximum - minimum
+            if lightness > 0.5:
+                saturation = delta / (2.0 - maximum - minimum)
+            else:
+                saturation = delta / (maximum + minimum)
+            if maximum == r:
+                hue = (g - b) / delta + (6.0 if g < b else 0.0)
+            elif maximum == g:
+                hue = (b - r) / delta + 2.0
+            else:
+                hue = (r - g) / delta + 4.0
+            hue /= 6.0
+        return str(round(hue * 360)) + "°, " + str(round(saturation * 100)) + "%, " + str(round(lightness * 100)) + "%"
+
+    def clear_all(self):
+        self.input_text = ""
+        self.output_text = "Очищено."
+        self.refresh()
+
+    def screen_main(self, ui, api, state):
+        return ui.scaffold(
+            title="Dolphy Toolbox",
+            content=ui.column([
+                ui.card([
+                    ui.text("Универсальная мастерская", "titleLarge"),
+                    ui.text("Локальные инструменты. Данные не отправляются в интернет.", "bodyMedium")
+                ]),
+                ui.card([
+                    ui.text("Входные данные", "titleMedium"),
+                    ui.text_field(
+                        "Текст, JSON или HEX-цвет",
+                        value=self.input_text,
+                        on_change=self.set_input
+                    ),
+                    ui.text("Текстовые инструменты", "titleMedium"),
+                    ui.button("ВЕРХНИЙ РЕГИСТР", self.text_upper, fill_max_width=True),
+                    ui.button("нижний регистр", self.text_lower, fill_max_width=True),
+                    ui.button("Перевернуть текст", self.text_reverse, fill_max_width=True),
+                    ui.button("Убрать пробелы по краям", self.text_trim, fill_max_width=True)
+                ]),
+                ui.card([
+                    ui.text("JSON Formatter", "titleMedium"),
+                    ui.button("Форматировать JSON", self.json_format, fill_max_width=True),
+                    ui.button("Минифицировать JSON", self.json_minify, fill_max_width=True)
+                ]),
+                ui.card([
+                    ui.text("Base64", "titleMedium"),
+                    ui.button("Закодировать", self.base64_encode, fill_max_width=True),
+                    ui.button("Декодировать", self.base64_decode, fill_max_width=True)
+                ]),
+                ui.card([
+                    ui.text("Генераторы и цвета", "titleMedium"),
+                    ui.button("Сгенерировать UUID", self.generate_uuid, fill_max_width=True),
+                    ui.button("Информация о HEX-цвете", self.color_info, fill_max_width=True)
+                ]),
+                ui.card([
+                    ui.text("Результат", "titleMedium"),
+                    ui.text(self.output_text, "bodyMedium"),
+                    ui.button("Очистить", self.clear_all, fill_max_width=True)
+                ])
+            ], padding=16, spacing=12, fill_max_size=True)
+        )
